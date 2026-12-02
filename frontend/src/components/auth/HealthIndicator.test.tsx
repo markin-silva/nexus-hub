@@ -16,7 +16,7 @@ describe('HealthIndicator', () => {
 
     render(<HealthIndicator />)
 
-    expect(screen.getByText(/checking/)).toBeInTheDocument()
+    expect(screen.getByText(/verificando/)).toBeInTheDocument()
   })
 
   it('shows online when the API responds with ok', async () => {
@@ -38,7 +38,7 @@ describe('HealthIndicator', () => {
 
     render(<HealthIndicator />)
 
-    expect(await screen.findByText(/unavailable/)).toBeInTheDocument()
+    expect(await screen.findByText(/indisponível/)).toBeInTheDocument()
   })
 
   it('shows unavailable when the request fails', async () => {
@@ -49,6 +49,6 @@ describe('HealthIndicator', () => {
 
     render(<HealthIndicator />)
 
-    expect(await screen.findByText(/unavailable/)).toBeInTheDocument()
+    expect(await screen.findByText(/indisponível/)).toBeInTheDocument()
   })
 })

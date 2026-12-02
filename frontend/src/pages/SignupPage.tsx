@@ -1,16 +1,25 @@
 import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { signup } from '../api/session'
+import { signupSchema } from '../auth/schemas'
 import { SESSION_QUERY_KEY, useSession } from '../auth/useSession'
+import { AuthSwitchLink } from '../components/auth/AuthSwitchLink'
+import { Alert } from '../components/ui/Alert'
+import { AuthLayout } from '../components/ui/AuthLayout'
+import { Button } from '../components/ui/Button'
+import { FormField } from '../components/ui/FormField'
+import { useToast } from '../toast/useToast'
 
 export function SignupPage() {
   const session = useSession()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -19,20 +28,31 @@ export function SignupPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
+
+    const parsed = signupSchema.safeParse({ email, password, passwordConfirmation })
+    if (!parsed.success) {
+      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>)
+      return
+    }
     setFieldErrors({})
+    setSubmitting(true)
 
     try {
       // Signup logs the user in on the server, so the session is ready on success.
-      const user = await signup({ email, password })
+      const user = await signup({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        password_confirmation: parsed.data.passwordConfirmation,
+      })
       queryClient.setQueryData(SESSION_QUERY_KEY, user)
+      toast.show('Conta criada com sucesso!')
       navigate('/', { replace: true })
     } catch (caught) {
       if (caught instanceof ApiError && Object.keys(caught.errors).length > 0) {
         setFieldErrors(caught.errors)
       } else {
-        setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Try again.')
+        setError(caught instanceof ApiError ? caught.message : 'Algo deu errado. Tente novamente.')
       }
     } finally {
       setSubmitting(false)
@@ -40,65 +60,56 @@ export function SignupPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-4">
-      <h1 className="mb-4 text-xl font-semibold">Create account</h1>
+    <AuthLayout
+      title="Crie sua conta"
+      subtitle="Preencha os dados abaixo para começar"
+      footer={
+        <AuthSwitchLink to="/login" prompt="Já tem uma conta?">
+          Entrar
+        </AuthSwitchLink>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        {error && <Alert>{error}</Alert>}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded border px-2 py-1"
-          />
-          {fieldErrors.email?.map((message) => (
-            <span key={message} className="text-sm text-red-600">
-              {message}
-            </span>
-          ))}
-        </label>
+        <FormField
+          id="signup-email"
+          name="email"
+          label="E-mail"
+          type="email"
+          placeholder="voce@exemplo.com"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          errors={fieldErrors.email}
+        />
+        <FormField
+          id="signup-password"
+          name="password"
+          label="Senha"
+          type="password"
+          placeholder="Mínimo de 8 caracteres"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          errors={fieldErrors.password}
+        />
+        <FormField
+          id="signup-password-confirmation"
+          name="passwordConfirmation"
+          label="Confirmar senha"
+          type="password"
+          placeholder="Repita sua senha"
+          autoComplete="new-password"
+          value={passwordConfirmation}
+          onChange={(e) => setPasswordConfirmation(e.target.value)}
+          errors={fieldErrors.passwordConfirmation}
+        />
 
-        <label className="flex flex-col gap-1">
-          Password
-          <input
-            type="password"
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded border px-2 py-1"
-          />
-          {fieldErrors.password?.map((message) => (
-            <span key={message} className="text-sm text-red-600">
-              {message}
-            </span>
-          ))}
-        </label>
-
-        {error && (
-          <p role="alert" className="text-red-600">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
-        >
-          Sign up
-        </button>
+        <Button type="submit" isLoading={submitting}>
+          Criar conta
+        </Button>
       </form>
-
-      <p className="mt-4 text-sm">
-        Already have an account?{' '}
-        <Link to="/login" className="underline">
-          Log in
-        </Link>
-      </p>
-    </main>
+    </AuthLayout>
   )
 }
