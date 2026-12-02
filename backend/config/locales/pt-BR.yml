@@ -6,6 +6,7 @@ pt-BR:
       too_short:
         one: "é muito curto (mínimo de 1 caractere)"
         other: "é muito curto (mínimo de %{count} caracteres)"
+      confirmation: "não é igual a %{attribute}"
     unauthenticated:
       title: "Não autorizado"
       detail: "Você precisa estar logado para fazer isso."
@@ -24,3 +25,6 @@ pt-BR:
     errors:
       messages:
         taken: "já está em uso"
+    attributes:
+      user:
+        password: "Senha"

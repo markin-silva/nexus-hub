@@ -24,20 +24,21 @@ module ApiErrors
     render json: body.compact, status: status_code, content_type: PROBLEM_CONTENT_TYPE
   end
 
-  # Messages are resolved when the errors hash is built, not when validation runs. The
-  # rescue handler runs after switch_locale has restored the default, so build the hash
-  # again under the request locale.
+  # Rescue handlers run after switch_locale has restored the default locale, so every
+  # message (title, detail and field errors) is built again under the request locale.
   def render_validation_error(exception)
-    errors = I18n.with_locale(requested_locale) { exception.record.errors.to_hash }
-
-    render_problem(
-      status: :unprocessable_content,
-      code: "validation_failed",
-      errors: errors
-    )
+    I18n.with_locale(requested_locale) do
+      render_problem(
+        status: :unprocessable_content,
+        code: "validation_failed",
+        errors: exception.record.errors.to_hash
+      )
+    end
   end
 
   def render_bad_request(exception)
-    render_problem(status: :bad_request, code: "bad_request", detail: exception.message)
+    I18n.with_locale(requested_locale) do
+      render_problem(status: :bad_request, code: "bad_request", detail: exception.message)
+    end
   end
 end
