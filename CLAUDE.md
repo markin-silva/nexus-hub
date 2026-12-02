@@ -27,6 +27,10 @@ Chat with the maintainer happens in Portuguese. Everything in the repository (co
 - **Config**: 12-factor. Secrets come from environment variables. Only `.env.example` files are committed.
 - **Decisions**: every architectural decision is recorded in `docs/adr/NNNN-title.md`, using the template in `docs/adr/template.md`, and summarized below.
 
+## Frontend design
+
+**Mandatory**: before creating or editing any component or style in `frontend/`, read [`docs/design-system.md`](docs/design-system.md) and follow it. Reuse the components in `frontend/src/components/ui/`. User-facing text is in `pt-BR`.
+
 ## Architecture Decisions
 
 | ADR | Decision |
