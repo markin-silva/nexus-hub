@@ -37,6 +37,36 @@ RSpec.describe "Authentication", type: :request do
       )
     end
 
+    it "rejects a password confirmation that does not match" do
+      post "/api/v1/users", params: { email: "ana@example.com", password: password,
+                                      password_confirmation: "correct-horse-x" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["errors"]).to eq(
+        "password_confirmation" => [ "doesn't match Password" ]
+      )
+    end
+
+    it "translates the problem title and detail to Portuguese too" do
+      post "/api/v1/users", params: { email: "ana@example.com", password: "short" },
+                            headers: { "Accept-Language" => "pt-BR" }
+
+      expect(response.parsed_body).to include(
+        "title" => "Validação falhou",
+        "detail" => "Alguns campos são inválidos."
+      )
+    end
+
+    it "translates the password confirmation mismatch to Portuguese" do
+      post "/api/v1/users", params: { email: "ana@example.com", password: password,
+                                      password_confirmation: "correct-horse-x" },
+                            headers: { "Accept-Language" => "pt-BR" }
+
+      expect(response.parsed_body["errors"]).to eq(
+        "password_confirmation" => [ "não é igual a Senha" ]
+      )
+    end
+
     it "rejects a missing password" do
       post "/api/v1/users", params: { email: "ana@example.com" }
 
