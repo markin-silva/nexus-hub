@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
-/* Dark mode is permanent. The app background is set once here so every screen inherits it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
-  html,
   body {
-    @apply bg-zinc-950 text-zinc-100 antialiased;
+    @apply bg-slate-50 font-sans text-slate-900 antialiased selection:bg-orange-500/20 dark:bg-slate-950 dark:text-slate-50;
   }
 }
