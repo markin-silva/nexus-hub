@@ -1,10 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { login } from '../api/session'
+import { loginSchema } from '../auth/schemas'
 import { SESSION_QUERY_KEY, useSession } from '../auth/useSession'
-import { HealthIndicator } from '../components/HealthIndicator'
+import { AuthSwitchLink } from '../components/auth/AuthSwitchLink'
+import { HealthIndicator } from '../components/auth/HealthIndicator'
+import { Alert } from '../components/ui/Alert'
+import { AuthLayout } from '../components/ui/AuthLayout'
+import { Button } from '../components/ui/Button'
+import { FormField } from '../components/ui/FormField'
 
 export function LoginPage() {
   const session = useSession()
@@ -13,6 +19,7 @@ export function LoginPage() {
   const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -23,75 +30,69 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
 
+    const parsed = loginSchema.safeParse({ email, password })
+    if (!parsed.success) {
+      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>)
+      return
+    }
+    setFieldErrors({})
+    setSubmitting(true)
+
     try {
-      const user = await login({ email, password })
+      const user = await login(parsed.data)
       queryClient.setQueryData(SESSION_QUERY_KEY, user)
       const from = (location.state as { from?: string } | null)?.from ?? '/'
       navigate(from, { replace: true })
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Try again.')
+      setError(caught instanceof ApiError ? caught.message : 'Algo deu errado. Tente novamente.')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <main className="mx-auto max-w-sm p-4">
-      <h1 className="mb-4 text-xl font-semibold">Log in</h1>
+    <AuthLayout
+      title="Acesse sua conta"
+      subtitle="Entre com seu e-mail e senha para continuar"
+      footer={
+        <AuthSwitchLink to="/signup" prompt="Não tem uma conta?">
+          Cadastre-se
+        </AuthSwitchLink>
+      }
+      bottomSlot={<HealthIndicator />}
+    >
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        {error && <Alert>{error}</Alert>}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded border px-2 py-1"
-          />
-        </label>
+        <FormField
+          id="login-email"
+          name="email"
+          label="E-mail"
+          type="email"
+          placeholder="voce@exemplo.com"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          errors={fieldErrors.email}
+        />
+        <FormField
+          id="login-password"
+          name="password"
+          label="Senha"
+          type="password"
+          placeholder="••••••••••••"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          errors={fieldErrors.password}
+        />
 
-        <label className="flex flex-col gap-1">
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded border px-2 py-1"
-          />
-        </label>
-
-        {error && (
-          <p role="alert" className="text-red-600">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
-        >
-          Log in
-        </button>
+        <Button type="submit" isLoading={submitting}>
+          Entrar
+        </Button>
       </form>
-
-      <p className="mt-4 text-sm">
-        No account?{' '}
-        <Link to="/signup" className="underline">
-          Sign up
-        </Link>
-      </p>
-
-      <div className="mt-6">
-        <HealthIndicator />
-      </div>
-    </main>
+    </AuthLayout>
   )
 }

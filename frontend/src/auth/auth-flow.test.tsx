@@ -7,6 +7,8 @@ import { RequireAuth } from './RequireAuth'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
 import { SignupPage } from '../pages/SignupPage'
+import { ThemeProvider } from '../theme/ThemeProvider'
+import { ToastProvider } from '../components/ui/ToastContainer'
 
 const ana = { id: 1, email: 'ana@example.com' }
 
@@ -48,22 +50,26 @@ function fakeApi(routes: Record<string, () => Response>) {
 function renderAt(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route
-            path="/"
-            element={
-              <RequireAuth>
-                <HomePage />
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemeProvider>
+      <ToastProvider>
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route
+                path="/"
+                element={
+                  <RequireAuth>
+                    <HomePage />
+                  </RequireAuth>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </ToastProvider>
+    </ThemeProvider>,
   )
 }
 
@@ -81,7 +87,7 @@ describe('auth flow', () => {
 
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Acesse sua conta' })).toBeInTheDocument()
   })
 
   it('logs in and shows the home page', async () => {
@@ -92,11 +98,11 @@ describe('auth flow', () => {
     })
 
     renderAt('/login')
-    await userEvent.type(await screen.findByLabelText('Email'), 'ana@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'correct-horse')
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByText('Logged in as ana@example.com')).toBeInTheDocument()
+    expect(await screen.findByText('Logado como ana@example.com')).toBeInTheDocument()
   })
 
   it('shows the invalid credentials message from the problem response', async () => {
@@ -107,9 +113,9 @@ describe('auth flow', () => {
     })
 
     renderAt('/login')
-    await userEvent.type(await screen.findByLabelText('Email'), 'ana@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'wrong-password')
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'wrong-password')
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The email or password is incorrect.',
@@ -124,14 +130,68 @@ describe('auth flow', () => {
     })
 
     renderAt('/signup')
-    await userEvent.type(await screen.findByLabelText('Email'), 'ana@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'correct-horse')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'correct-horse')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
-    expect(await screen.findByText('Logged in as ana@example.com')).toBeInTheDocument()
+    expect(await screen.findByText('Logado como ana@example.com')).toBeInTheDocument()
   })
 
-  it('maps signup field errors from problem details to the matching input', async () => {
+  it('sends password_confirmation to the API on signup', async () => {
+    const fetchMock = fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+      'POST /api/v1/users': () => new Response(JSON.stringify(ana), { status: 201 }),
+      'GET /api/v1/health': () => new Response(JSON.stringify({ status: 'ok' })),
+    })
+
+    renderAt('/signup')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'correct-horse')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    await screen.findByText('Logado como ana@example.com')
+    const signupCall = fetchMock.mock.calls.find(([url]) => url === '/api/v1/users')
+    expect(JSON.parse(signupCall![1]!.body as string)).toEqual({
+      email: 'ana@example.com',
+      password: 'correct-horse',
+      password_confirmation: 'correct-horse',
+    })
+  })
+
+  it('validates signup inline and does not call the API when the input is invalid', async () => {
+    const fetchMock = fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/signup')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'not-an-email')
+    await userEvent.type(screen.getByLabelText('Senha'), 'short')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'different')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    expect(await screen.findByText('Informe um e-mail válido')).toBeInTheDocument()
+    expect(screen.getByText('A senha deve ter no mínimo 8 caracteres')).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'true')
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/users')).toBe(false)
+  })
+
+  it('shows a mismatch error on the confirmation field', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/signup')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'correct-horse-batter')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    expect(await screen.findByText('As senhas não coincidem')).toBeInTheDocument()
+  })
+
+  it('maps server field errors from problem details to the matching input', async () => {
     fakeApi({
       'GET /api/v1/me': () => problem(unauthenticated, 401),
       'POST /api/v1/users': () =>
@@ -140,20 +200,21 @@ describe('auth flow', () => {
             type: 'about:blank',
             title: 'Validation failed',
             status: 422,
-            detail: 'Some fields are invalid.',
+            detail: 'Alguns campos são inválidos.',
             code: 'validation_failed',
-            errors: { password: ['is too short (minimum is 8 characters)'] },
+            errors: { email: ['já está em uso'] },
           },
           422,
         ),
     })
 
     renderAt('/signup')
-    await userEvent.type(await screen.findByLabelText('Email'), 'ana@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'short')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'correct-horse')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
-    expect(await screen.findByText('is too short (minimum is 8 characters)')).toBeInTheDocument()
+    expect(await screen.findByText('já está em uso')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 })

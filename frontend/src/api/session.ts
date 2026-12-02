@@ -21,8 +21,12 @@ export function login(credentials: Credentials): Promise<User> {
   return apiRequest<User>('/session', { method: 'POST', body: JSON.stringify(credentials) })
 }
 
-export function signup(credentials: Credentials): Promise<User> {
-  return apiRequest<User>('/users', { method: 'POST', body: JSON.stringify(credentials) })
+export interface SignupPayload extends Credentials {
+  password_confirmation: string
+}
+
+export function signup(payload: SignupPayload): Promise<User> {
+  return apiRequest<User>('/users', { method: 'POST', body: JSON.stringify(payload) })
 }
 
 export function logout(): Promise<void> {
