@@ -61,8 +61,8 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 
 | Component     | Purpose                                                        |
 | ------------- | -------------------------------------------------------------- |
-| `BrandLogo`   | Icon tile and product name (`Nexus Hub`)                       |
-| `AuthLayout`  | Shared shell of public screens: top bar, card, footer, bottom slot |
+| `BrandLogo`   | Top-bar solid orange hexagon tile and product name (`Nexus Hub`) |
+| `AuthLayout`  | Shared shell: fixed top bar, card centered in the remaining space (`flex-1`), footer |
 | `ToastContainer` | Fixed notifications at the top of the screen (`useToast()`) |
 | `FormField`   | Label, input and inline field errors                           |
 | `Alert`       | Global error banner (`role="alert"`)                           |
@@ -83,7 +83,8 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 - Server field errors (RFC 9457 `errors`) are mapped to the same inline slot.
 - Auth card title describes the screen (`Acesse sua conta`, `Crie sua conta`), with a subtitle below it. The submit button names the action (`Entrar`, `Criar conta`).
 - Alternative action links (`Não tem uma conta? Cadastre-se`) are centered below the form.
-- Brand mark: `Box` icon from `lucide-react` in an orange tile, at the top of the card and in the top bar.
+- Card header: solid orange tile (`bg-orange-600`, `dark:bg-orange-500`) with a `Hexagon` icon (`strokeWidth={2.25}`), then the uppercase brand name `NEXUS HUB` (`text-xs font-bold tracking-widest uppercase text-orange-600`), then the `<h1>`.
+- Validation: fields are checked on submit. After the first submit, each edit re-checks the form, so an error clears as soon as its value is valid.
 - Password minimum is 8 characters on both client and server. Confirmation must match (`As senhas não coincidem`).
 - Toasts (`ToastContainer`) are for feedback outside a form, such as "Conta criada com sucesso!". Errors stay inline or in `Alert`.
 
