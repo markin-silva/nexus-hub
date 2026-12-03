@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { login } from '../api/session'
 import { loginSchema } from '../auth/schemas'
-import { fieldErrorsFor } from '../auth/fieldErrors'
+import { useZodForm } from '../forms/useZodForm'
 import { SESSION_QUERY_KEY, useSession } from '../auth/useSession'
 import { AuthSwitchLink } from '../components/auth/AuthSwitchLink'
 import { Alert } from '../components/ui/Alert'
@@ -17,38 +17,21 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
+  const form = useZodForm(loginSchema, { email: '', password: '' })
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
 
   if (session.data) {
     const from = (location.state as { from?: string } | null)?.from ?? '/'
     return <Navigate to={from} replace />
   }
 
-  // After the first submit, every edit re-checks the form, so a fixed field clears at once.
-  function revalidate(next: { email: string; password: string }) {
-    if (submitted) setFieldErrors(fieldErrorsFor(loginSchema, next))
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleSubmit = form.handleSubmit(async (data) => {
     setError(null)
-
-    setSubmitted(true)
-    const parsed = loginSchema.safeParse({ email, password })
-    if (!parsed.success) {
-      setFieldErrors(fieldErrorsFor(loginSchema, { email, password }))
-      return
-    }
-    setFieldErrors({})
     setSubmitting(true)
 
     try {
-      const user = await login(parsed.data)
+      const user = await login(data)
       queryClient.setQueryData(SESSION_QUERY_KEY, user)
       const from = (location.state as { from?: string } | null)?.from ?? '/'
       navigate(from, { replace: true })
@@ -57,7 +40,7 @@ export function LoginPage() {
     } finally {
       setSubmitting(false)
     }
-  }
+  })
 
   return (
     <AuthLayout
@@ -74,31 +57,19 @@ export function LoginPage() {
 
         <FormField
           id="login-email"
-          name="email"
           label="E-mail"
           type="email"
           placeholder="voce@exemplo.com"
           autoComplete="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value)
-            revalidate({ email: e.target.value, password })
-          }}
-          errors={fieldErrors.email}
+          {...form.field('email')}
         />
         <FormField
           id="login-password"
-          name="password"
           label="Senha"
           type="password"
           placeholder="••••••••••••"
           autoComplete="current-password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value)
-            revalidate({ email, password: e.target.value })
-          }}
-          errors={fieldErrors.password}
+          {...form.field('password')}
         />
 
         <Button type="submit" isLoading={submitting}>

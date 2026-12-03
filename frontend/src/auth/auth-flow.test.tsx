@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -262,5 +262,81 @@ describe('auth flow', () => {
 
     expect(await screen.findByRole('heading', { name: 'Acesse sua conta' })).toBeInTheDocument()
     expect(screen.queryByText(/API:/)).not.toBeInTheDocument()
+  })
+
+  it('shows an email error on blur with an invalid value, and clears it once fixed', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/login')
+    const email = await screen.findByLabelText('E-mail')
+    await userEvent.type(email, 'ana.example.com')
+    expect(screen.queryByText('Informe um e-mail válido')).not.toBeInTheDocument()
+
+    fireEvent.blur(email)
+    expect(await screen.findByText('Informe um e-mail válido')).toBeInTheDocument()
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+
+    await userEvent.clear(email)
+    await userEvent.type(email, 'ana@example.com')
+    expect(screen.queryByText('Informe um e-mail válido')).not.toBeInTheDocument()
+    expect(email).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  it('does not show an error on blur for an empty field that was never touched', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/signup')
+    const password = await screen.findByLabelText('Senha')
+    fireEvent.focus(password)
+    expect(screen.queryByText('A senha deve ter no mínimo 8 caracteres')).not.toBeInTheDocument()
+
+    fireEvent.blur(password)
+    expect(await screen.findByText('A senha deve ter no mínimo 8 caracteres')).toBeInTheDocument()
+  })
+
+  it('shows the mismatch error on blur of the confirmation and clears it when they match', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/signup')
+    await userEvent.type(await screen.findByLabelText('Senha'), 'correct-horse')
+    const confirmation = screen.getByLabelText('Confirmar senha')
+    await userEvent.type(confirmation, 'correct-hors')
+    fireEvent.blur(confirmation)
+    expect(await screen.findByText('As senhas não coincidem')).toBeInTheDocument()
+
+    await userEvent.type(confirmation, 'e')
+    expect(screen.queryByText('As senhas não coincidem')).not.toBeInTheDocument()
+  })
+
+  it('maps the API password_confirmation error to the confirmation field', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+      'POST /api/v1/users': () =>
+        problem(
+          {
+            type: 'about:blank',
+            title: 'Validation failed',
+            status: 422,
+            detail: 'Alguns campos são inválidos.',
+            code: 'validation_failed',
+            errors: { password_confirmation: ['não é igual a Senha'] },
+          },
+          422,
+        ),
+    })
+
+    renderAt('/signup')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'correct-horse')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+    expect(await screen.findByText('não é igual a Senha')).toBeInTheDocument()
   })
 })
