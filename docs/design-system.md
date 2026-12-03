@@ -79,14 +79,26 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 ### Forms
 
 - Every `<form>` has `noValidate`. Validation is done by Zod and shown inline, so the browser's native bubbles never compete with it.
-- Schemas live in `src/auth/schemas.ts`. Validate on submit; do not call the API when the input is invalid.
+- Schemas live next to their feature (`src/auth/schemas.ts`). Do not call the API when the input is invalid.
+- Use the `useZodForm` hook (`src/forms/useZodForm.ts`) for every form. Do not wire validation by hand.
 - Server field errors (RFC 9457 `errors`) are mapped to the same inline slot.
 - Auth card title describes the screen (`Acesse sua conta`, `Crie sua conta`), with a subtitle below it. The submit button names the action (`Entrar`, `Criar conta`).
 - Alternative action links (`Não tem uma conta? Cadastre-se`) are centered below the form.
 - Card header: solid orange tile (`bg-orange-600`, `dark:bg-orange-500`) with a `Hexagon` icon (`strokeWidth={2.25}`), then the uppercase brand name `NEXUS HUB` (`text-xs font-bold tracking-widest uppercase text-orange-600`), then the `<h1>`.
-- Validation: fields are checked on submit. After the first submit, each edit re-checks the form, so an error clears as soon as its value is valid.
 - Password minimum is 8 characters on both client and server. Confirmation must match (`As senhas não coincidem`).
 - Toasts (`ToastContainer`) are for feedback outside a form, such as "Conta criada com sucesso!". Errors stay inline or in `Alert`.
+
+### Padrões de Componentes e Feedback
+
+**Validação de formulários: validar ao sair do campo (`onBlur`) e revalidar em tempo real após tocado (`onChange`).**
+
+- **Ao sair do campo (`onBlur`):** o campo fica "tocado" e mostra o erro dele, se houver. Assim o erro aparece quando o usuário termina de preencher, e não no meio da digitação.
+- **Ao digitar (`onChange`):** depois que o campo está tocado (ou após a primeira tentativa de envio), o schema é revalidado a cada tecla. O erro some assim que o valor fica válido e volta se ele ficar inválido de novo (por exemplo, a confirmação de senha).
+- **Ao enviar (`onSubmit`):** todos os campos ficam tocados e o schema completo é validado antes de chamar a API. Erros do servidor (RFC 9457 `errors`) são mostrados no campo correspondente e somem quando o usuário edita aquele campo.
+- **Nunca** mostrar erro de um campo intocado enquanto o usuário ainda está preenchendo o formulário.
+- Implementação: `useZodForm(schema, initialValues)` devolve `form.field(name)` (que espalha `value`, `onChange`, `onBlur` e `errors` no `FormField`) e `form.handleSubmit(onValid)`.
+
+Para testar: `fireEvent.blur(input)` com valor inválido deve mostrar o erro; corrigir o valor deve removê-lo.
 
 ### Global error banner
 
