@@ -4,9 +4,9 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { login } from '../api/session'
 import { loginSchema } from '../auth/schemas'
+import { fieldErrorsFor } from '../auth/fieldErrors'
 import { SESSION_QUERY_KEY, useSession } from '../auth/useSession'
 import { AuthSwitchLink } from '../components/auth/AuthSwitchLink'
-import { HealthIndicator } from '../components/auth/HealthIndicator'
 import { Alert } from '../components/ui/Alert'
 import { AuthLayout } from '../components/ui/AuthLayout'
 import { Button } from '../components/ui/Button'
@@ -22,19 +22,26 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
 
   if (session.data) {
     const from = (location.state as { from?: string } | null)?.from ?? '/'
     return <Navigate to={from} replace />
   }
 
+  // After the first submit, every edit re-checks the form, so a fixed field clears at once.
+  function revalidate(next: { email: string; password: string }) {
+    if (submitted) setFieldErrors(fieldErrorsFor(loginSchema, next))
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
 
+    setSubmitted(true)
     const parsed = loginSchema.safeParse({ email, password })
     if (!parsed.success) {
-      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>)
+      setFieldErrors(fieldErrorsFor(loginSchema, { email, password }))
       return
     }
     setFieldErrors({})
@@ -55,13 +62,12 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Acesse sua conta"
-      subtitle="Entre com seu e-mail e senha para continuar"
+      subtitle="Insira suas credenciais para entrar no painel"
       footer={
         <AuthSwitchLink to="/signup" prompt="Não tem uma conta?">
           Cadastre-se
         </AuthSwitchLink>
       }
-      bottomSlot={<HealthIndicator />}
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         {error && <Alert>{error}</Alert>}
@@ -74,7 +80,10 @@ export function LoginPage() {
           placeholder="voce@exemplo.com"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            revalidate({ email: e.target.value, password })
+          }}
           errors={fieldErrors.email}
         />
         <FormField
@@ -85,7 +94,10 @@ export function LoginPage() {
           placeholder="••••••••••••"
           autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            revalidate({ email, password: e.target.value })
+          }}
           errors={fieldErrors.password}
         />
 

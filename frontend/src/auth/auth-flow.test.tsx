@@ -217,4 +217,50 @@ describe('auth flow', () => {
     expect(await screen.findByText('já está em uso')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
+
+  it('clears a field error as soon as the value becomes valid', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByText('Informe um e-mail válido')).toBeInTheDocument()
+    expect(screen.getByText('Informe sua senha')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'x')
+
+    expect(screen.queryByText('Informe um e-mail válido')).not.toBeInTheDocument()
+    expect(screen.queryByText('Informe sua senha')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  it('clears the confirmation error once the passwords match', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/signup')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correct-horse')
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'correct-hors')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+    expect(await screen.findByText('As senhas não coincidem')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'e')
+
+    expect(screen.queryByText('As senhas não coincidem')).not.toBeInTheDocument()
+  })
+
+  it('does not show the API status on the login screen', async () => {
+    fakeApi({
+      'GET /api/v1/me': () => problem(unauthenticated, 401),
+    })
+
+    renderAt('/login')
+
+    expect(await screen.findByRole('heading', { name: 'Acesse sua conta' })).toBeInTheDocument()
+    expect(screen.queryByText(/API:/)).not.toBeInTheDocument()
+  })
 })

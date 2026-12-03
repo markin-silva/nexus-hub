@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { signup } from '../api/session'
 import { signupSchema } from '../auth/schemas'
+import { fieldErrorsFor } from '../auth/fieldErrors'
 import { SESSION_QUERY_KEY, useSession } from '../auth/useSession'
 import { AuthSwitchLink } from '../components/auth/AuthSwitchLink'
 import { Alert } from '../components/ui/Alert'
@@ -23,16 +24,24 @@ export function SignupPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
 
   if (session.data) return <Navigate to="/" replace />
+
+  // After the first submit, every edit re-checks the form, so a fixed field clears at once.
+  function revalidate(next: { email: string; password: string; passwordConfirmation: string }) {
+    if (submitted) setFieldErrors(fieldErrorsFor(signupSchema, next))
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
 
-    const parsed = signupSchema.safeParse({ email, password, passwordConfirmation })
+    setSubmitted(true)
+    const values = { email, password, passwordConfirmation }
+    const parsed = signupSchema.safeParse(values)
     if (!parsed.success) {
-      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>)
+      setFieldErrors(fieldErrorsFor(signupSchema, values))
       return
     }
     setFieldErrors({})
@@ -62,7 +71,7 @@ export function SignupPage() {
   return (
     <AuthLayout
       title="Crie sua conta"
-      subtitle="Preencha os dados abaixo para começar"
+      subtitle="Comece a organizar seus módulos em um só lugar"
       footer={
         <AuthSwitchLink to="/login" prompt="Já tem uma conta?">
           Entrar
@@ -80,7 +89,10 @@ export function SignupPage() {
           placeholder="voce@exemplo.com"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            revalidate({ email: e.target.value, password, passwordConfirmation })
+          }}
           errors={fieldErrors.email}
         />
         <FormField
@@ -91,7 +103,10 @@ export function SignupPage() {
           placeholder="Mínimo de 8 caracteres"
           autoComplete="new-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            revalidate({ email, password: e.target.value, passwordConfirmation })
+          }}
           errors={fieldErrors.password}
         />
         <FormField
@@ -102,7 +117,10 @@ export function SignupPage() {
           placeholder="Repita sua senha"
           autoComplete="new-password"
           value={passwordConfirmation}
-          onChange={(e) => setPasswordConfirmation(e.target.value)}
+          onChange={(e) => {
+            setPasswordConfirmation(e.target.value)
+            revalidate({ email, password, passwordConfirmation: e.target.value })
+          }}
           errors={fieldErrors.passwordConfirmation}
         />
 
