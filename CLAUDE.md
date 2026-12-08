@@ -42,6 +42,7 @@ Chat with the maintainer happens in Portuguese. Everything in the repository (co
 | [0005](docs/adr/0005-release-please-automated-releases.md) | Conventional Commits drive release-please, which opens release PRs with version bumps and changelog. |
 | [0006](docs/adr/0006-code-quality-tooling.md) | RuboCop (backend), ESLint + Prettier + `tsc` (frontend), commitlint, Lefthook hooks, same checks in CI. |
 | [0007](docs/adr/0007-privacy-first-minimalist-ux.md) | Data ownership, no tracking, minimalist UX, modules are features and not plugins. |
+| [0016](docs/adr/0016-finance-data-model-conventions.md) | Finance data model: integer minor-unit money with ISO currency, `date` for calendar dates, `user_id` ownership, `CHECK` constraints, soft delete. |
 
 ## Roadmap: Phase 1 (Foundation for Production)
 
