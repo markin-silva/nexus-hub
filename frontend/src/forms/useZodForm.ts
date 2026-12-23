@@ -27,7 +27,7 @@ export function useZodForm<T extends Record<string, string>>(schema: ZodType<T>,
       value: values[name],
       errors: errorsFor(name),
       onBlur: () => setTouched((current) => ({ ...current, [name]: true })),
-      onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const value = event.target.value
         setValues((current) => ({ ...current, [name]: value }) as T)
         setServerErrors((current) => ({ ...current, [name]: undefined }))
@@ -52,7 +52,13 @@ export function useZodForm<T extends Record<string, string>>(schema: ZodType<T>,
     }
   }
 
-  return { field, handleSubmit, setServerErrors }
+  // For controls that are not native inputs (segmented buttons).
+  function setValue<K extends keyof T>(name: K, value: T[K]) {
+    setValues((current) => ({ ...current, [name]: value }))
+    setServerErrors((current) => ({ ...current, [name]: undefined }))
+  }
+
+  return { field, handleSubmit, setServerErrors, setValue, values }
 }
 
 function collectErrors<T>(schema: ZodType<T>, values: unknown): FieldErrors<T> {
