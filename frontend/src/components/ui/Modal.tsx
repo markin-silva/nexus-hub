@@ -22,8 +22,15 @@ export function Modal({ title, onClose, children, size = 'lg' }: ModalProps) {
     onCloseRef.current = onClose
   })
 
+  const restoreFocus = useRef<{ target: HTMLElement | null; timer?: number }>({ target: null })
+
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null
+    // Focus goes back to the opener on close. It is deferred and cancelled when the effect
+    // re-runs (React StrictMode), so the first field is not blurred, and shown as touched,
+    // just by opening the dialog.
+    const restore = restoreFocus.current
+    window.clearTimeout(restore.timer)
+    restore.target ??= document.activeElement as HTMLElement | null
     panelRef.current
       ?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])')
       ?.focus()
@@ -34,7 +41,7 @@ export function Modal({ title, onClose, children, size = 'lg' }: ModalProps) {
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      previouslyFocused?.focus()
+      restore.timer = window.setTimeout(() => restore.target?.focus(), 0)
     }
   }, [])
 
