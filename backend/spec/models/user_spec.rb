@@ -9,6 +9,14 @@ RSpec.describe User, type: :model do
     it { is_expected.to allow_value("owner@example.com").for(:email) }
     it { is_expected.not_to allow_value("not-an-email").for(:email) }
     it { is_expected.to validate_length_of(:password).is_at_least(8) }
+    it { is_expected.to allow_value("America/Sao_Paulo").for(:time_zone) }
+    it { is_expected.not_to allow_value("Mars/Base").for(:time_zone) }
+  end
+
+  describe "time zone" do
+    it "defaults to America/Sao_Paulo" do
+      expect(User.new.time_zone).to eq("America/Sao_Paulo")
+    end
   end
 
   describe "email normalization" do

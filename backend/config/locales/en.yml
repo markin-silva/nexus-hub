@@ -3,6 +3,7 @@ en:
     messages:
       blank: "can't be blank"
       invalid: "is invalid"
+      confirmation: "doesn't match %{attribute}"
       too_short:
         one: "is too short (minimum is 1 character)"
         other: "is too short (minimum is %{count} characters)"
@@ -18,9 +19,18 @@ en:
     validation_failed:
       title: "Validation failed"
       detail: "Some fields are invalid."
+    invalid_parameter:
+      title: "Invalid parameter"
+      detail: "A parameter has an invalid value."
+    not_found:
+      title: "Not found"
+      detail: "The requested resource was not found."
     bad_request:
       title: "Bad request"
   activerecord:
     errors:
       messages:
         taken: "has already been taken"
+    attributes:
+      user:
+        password: "Password"

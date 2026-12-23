@@ -9,7 +9,9 @@ RSpec.describe "Authentication", type: :request do
 
       expect(response).to have_http_status(:created)
       created = User.find_by!(email: "ana@example.com")
-      expect(response.parsed_body).to eq("id" => created.id, "email" => "ana@example.com")
+      expect(response.parsed_body).to eq(
+        "id" => created.id, "email" => "ana@example.com", "time_zone" => "America/Sao_Paulo"
+      )
       expect(response.headers["Set-Cookie"]).to include("_core_hub_session=")
     end
 
@@ -168,7 +170,9 @@ RSpec.describe "Authentication", type: :request do
       get "/api/v1/me"
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to eq("id" => user.id, "email" => "ana@example.com")
+      expect(response.parsed_body).to eq(
+        "id" => user.id, "email" => "ana@example.com", "time_zone" => "America/Sao_Paulo"
+      )
     end
   end
 
@@ -181,6 +185,35 @@ RSpec.describe "Authentication", type: :request do
       get "/api/v1/me"
 
       expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  describe "PATCH /api/v1/me" do
+    let!(:user) { create(:user, email: "ana@example.com", password: password) }
+
+    it "returns a 401 problem without a session" do
+      patch "/api/v1/me", params: { time_zone: "UTC" }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "updates the time zone of the current user" do
+      post "/api/v1/session", params: { email: user.email, password: password }
+
+      patch "/api/v1/me", params: { time_zone: "America/New_York" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["time_zone"]).to eq("America/New_York")
+      expect(user.reload.time_zone).to eq("America/New_York")
+    end
+
+    it "rejects an unknown time zone as a validation problem" do
+      post "/api/v1/session", params: { email: user.email, password: password }
+
+      patch "/api/v1/me", params: { time_zone: "Mars/Base" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["errors"]).to eq("time_zone" => [ "is not included in the list" ])
     end
   end
 end

@@ -19,6 +19,12 @@ pt-BR:
     validation_failed:
       title: "Validação falhou"
       detail: "Alguns campos são inválidos."
+    invalid_parameter:
+      title: "Parâmetro inválido"
+      detail: "Um parâmetro tem um valor inválido."
+    not_found:
+      title: "Não encontrado"
+      detail: "O recurso solicitado não foi encontrado."
     bad_request:
       title: "Requisição inválida"
   activerecord:

@@ -9,7 +9,12 @@ Rails.application.routes.draw do
 
       resources :users, only: :create
       resource :session, only: %i[create destroy]
-      resource :me, only: :show, controller: "me"
+      resource :me, only: %i[show update], controller: "me"
+
+      namespace :finance do
+        resources :accounts, only: %i[index show create update destroy]
+        resources :categories, only: :index
+      end
     end
   end
 

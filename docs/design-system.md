@@ -8,7 +8,7 @@ Visual and interaction rules for everything in `frontend/`. Read this file befor
 - **Flat.** No shadows (`shadow-none`), no gradients, no glow. Hierarchy comes from borders, spacing and weight.
 - **Light and dark.** Both themes are first-class. Every color class has a `dark:` counterpart.
 - **Portuguese.** All user-facing text is in `pt-BR`. Code, comments and identifiers stay in English.
-- **Touch-friendly.** Every interactive element is at least 44px tall (`min-h-11`).
+- **Touch-friendly.** Every interactive element is at least 44px tall (`min-h-11`). Compact actions (card buttons, `IconButton`) may shrink to 36px from `sm:` up, where the pointer is a mouse.
 
 ## Foundations
 
@@ -66,7 +66,12 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 | `ToastContainer` | Fixed notifications at the top of the screen (`useToast()`) |
 | `FormField`   | Label, input and inline field errors                           |
 | `Alert`       | Global error banner (`role="alert"`)                           |
-| `Button`      | `primary` (orange) and `secondary` (bordered). `isLoading` disables it and shows a spinner |
+| `Button`      | `primary` (orange) and `secondary` (bordered). `soft` is a light orange tint for a call to action that sits beside a solid one (a screen's only primary action stays `primary`). `isLoading` disables it and shows a spinner. Full width by default; `fullWidth={false}` for inline actions |
+| `IconButton`  | Square icon-only action (`size-11`, `sm:size-9`), `aria-label` and `title` required. Semantic variants, one per meaning: `adjust` (orange, `SlidersHorizontal`, adjust a pocket value), `edit` (sky, `Pencil`), `archive` (amber, `Archive`), `restore` (emerald, `ArchiveRestore`), `danger` (red, `Trash2`, delete). Reuse them on every list row (transactions, cards, recurrences, budgets, goals) |
+| `SelectField` | Label, styled dropdown (combobox button and listbox, keyboard and screen-reader friendly) and inline field errors, same look as `FormField`. Takes `<option>` children like a native select. Never use a native `<select>` in a dialog or form: its popup cannot follow the theme |
+| `AppLayout`   | Shell of logged-in screens: sticky top bar (brand, module navigation, e-mail, theme, logout), content up to `max-w-6xl`, and a bottom tab bar on phones |
+| `Modal`       | Dialog over a dimmed backdrop: bottom sheet on phones, centered card from `sm`. Closes with Escape, outside click or the close button. Mount it conditionally so its form starts fresh |
+| `SegmentedControl` | Short list of exclusive choices side by side (`Despesa` / `Receita`). Not a native input, so it uses `useZodForm`'s `setValue` |
 | `ThemeToggle` | Light/dark switch                                              |
 
 ### Form field
@@ -82,6 +87,7 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 - Schemas live next to their feature (`src/auth/schemas.ts`). Do not call the API when the input is invalid.
 - Use the `useZodForm` hook (`src/forms/useZodForm.ts`) for every form. Do not wire validation by hand.
 - Server field errors (RFC 9457 `errors`) are mapped to the same inline slot.
+- **The submit button is disabled until every required field is filled** (not necessarily valid: format errors still appear inline, per the validation rule below). While the request is running it also shows `isLoading`. Forms written before this rule (auth, finance prototype) are updated as they are touched.
 - Auth card title describes the screen (`Acesse sua conta`, `Crie sua conta`), with a subtitle below it. The submit button names the action (`Entrar`, `Criar conta`).
 - Alternative action links (`Não tem uma conta? Cadastre-se`) are centered below the form.
 - Card header: solid orange tile (`bg-orange-600`, `dark:bg-orange-500`) with a `Hexagon` icon (`strokeWidth={2.25}`), then the uppercase brand name `NEXUS HUB` (`text-xs font-bold tracking-widest uppercase text-orange-600`), then the `<h1>`.
@@ -116,6 +122,32 @@ dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300
 - Secondary: `border border-slate-200 bg-transparent hover:bg-slate-100`; dark: `border-slate-800 hover:bg-slate-900`.
 - `isLoading`: disabled, `aria-busy`, spinner `LoaderCircle` on the left, label unchanged.
 
+## Finance screens
+
+Conventions introduced by the Finance module ([finance-spec](finance-spec.md), [ADR-0016](adr/0016-finance-data-model-conventions.md)). The reference mockup is `docs/prototypes/nexus_hub_prot_tipo_m_dulo_de_finan_as_v1.html`.
+
+- **Structure:** module header (title, time zone chip, currency switch, competence stepper), then tabs (`Visão Geral`, `Lançamentos`), then the tab content. The period and currency live in the URL (`?from=2026-12&to=2026-12&currency=BRL`) and follow the user across tabs.
+- **One currency at a time.** Every figure on a screen is in the selected currency. Currencies are never added together (ADR-0016).
+- **Forms are modals** (`Modal`), opened from buttons in the tabs, not separate pages.
+- **Money** is formatted only through `formatMoney(minor, currency)` (`src/finance/money.ts`) and every amount carries `tabular-nums`. Text typed by the user goes through `parseAmount`.
+- **Dates** are shown as `dd/mm/yyyy` through `formatDate`, never through `Date` and a time zone. Month inputs use `type="month"`, which Firefox on desktop shows as a plain `YYYY-MM` text field.
+- **Period:** the stepper in the header moves one month (or the length of the range). `Lançamentos` also offers shortcuts (Este mês, Mês passado, Próximo mês, Este ano) and an open "De" / "Até" range.
+- **Real vs. beta:** `/finance` shows what already runs on the API (today, the accounts card). `/finance/beta` is the full prototype on in-memory data, marked with an amber banner, and goes away when the real screens cover it.
+- **Accounts:** each row has icon buttons to edit and archive. Editing changes only the name and the kind (the currency and the opening balance are fixed at creation and shown as text). Archiving asks for confirmation; an archived account, its transactions and its balance disappear from every screen and total.
+- **Dashboard blocks** (`Visão Geral`): status pills, five KPI cards (Saldo Atual, Saldo Projetado, Receitas, Despesas, Resultado), accounts and pockets, expenses by category (orange bars) and the last three months (paired green and red bars).
+- **Transaction rows:** icon tile, description, `category • account • date`, signed amount, and a status badge that is also the pay/unpay button. Tapping the left side opens the edit dialog, where deletion is confirmed in two steps. Canceled rows are dimmed and struck through.
+
+### Semantic colors
+
+Besides `slate`, `orange` and `red`, finance data uses two more roles. Use them only for these meanings, never for decoration:
+
+| Role | Color | Used for |
+| --- | --- | --- |
+| Positive | `emerald` | Income amounts, paid status, result above zero, bars of income |
+| Warning | `amber` | Pending status and the pending counter |
+| Danger | `red` | Overdue status, expenses in totals, negative result, bars of expense |
+| Accent | `orange` | Actions, active tab, pockets, progress bars |
+
 ## Error handling in UI
 
 The API returns RFC 9457 problem details ([ADR-0015](adr/0015-api-error-contract.md)). Field errors (`errors`) render under their input; everything else renders in the global banner. Fallback message for unexpected failures: "Algo deu errado. Tente novamente."
@@ -123,7 +155,7 @@ The API returns RFC 9457 problem details ([ADR-0015](adr/0015-api-error-contract
 ## Do not
 
 - Add `shadow-*` classes other than `shadow-none`.
-- Use colors outside `slate`, `orange` and `red`.
+- Use colors outside `slate`, `orange` and `red`, except the semantic `emerald` and `amber` described in Finance screens.
 - Use a size under `min-h-11` for anything clickable.
 - Write user-facing text in English.
 - Add custom fonts, images or any third-party asset.

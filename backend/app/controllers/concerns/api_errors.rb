@@ -4,9 +4,21 @@ module ApiErrors
   # Problem Details (RFC 9457). Every error response from the API uses this shape.
   PROBLEM_CONTENT_TYPE = "application/problem+json".freeze
 
+  # Raised by a controller when a query parameter cannot be used (a malformed date, say).
+  class InvalidParameter < StandardError
+    attr_reader :name
+
+    def initialize(name)
+      @name = name
+      super("Invalid parameter: #{name}")
+    end
+  end
+
   included do
     rescue_from ActiveRecord::RecordInvalid, with: :render_validation_error
     rescue_from ActionController::ParameterMissing, with: :render_bad_request
+    rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+    rescue_from InvalidParameter, with: :render_invalid_parameter
   end
 
   private
@@ -39,6 +51,24 @@ module ApiErrors
   def render_bad_request(exception)
     I18n.with_locale(requested_locale) do
       render_problem(status: :bad_request, code: "bad_request", detail: exception.message)
+    end
+  end
+
+  # A record that does not exist, or that belongs to another user, looks the same: scoped
+  # lookups through current_user raise RecordNotFound, so ownership is never leaked (ADR-0016).
+  def render_not_found(_exception)
+    I18n.with_locale(requested_locale) do
+      render_problem(status: :not_found, code: "not_found")
+    end
+  end
+
+  def render_invalid_parameter(exception)
+    I18n.with_locale(requested_locale) do
+      render_problem(
+        status: :bad_request,
+        code: "invalid_parameter",
+        errors: { exception.name => [ I18n.t("errors.messages.invalid") ] }
+      )
     end
   end
 end
