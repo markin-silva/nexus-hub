@@ -154,6 +154,16 @@ RSpec.describe "Finance accounts", type: :request do
       expect(account.reload).to have_attributes(name: "Nubank Conta", kind: "pocket")
     end
 
+    it "ignores the currency and the opening balance, which are fixed at creation" do
+      account = create(:account, user: user, currency: "BRL", opening_balance_minor: 100)
+
+      patch "/api/v1/finance/accounts/#{account.id}",
+            params: { name: "Novo nome", currency: "USD", opening_balance_minor: 999 }
+
+      expect(response).to have_http_status(:ok)
+      expect(account.reload).to have_attributes(name: "Novo nome", currency: "BRL", opening_balance_minor: 100)
+    end
+
     it "rejects invalid changes" do
       account = create(:account, user: user)
 

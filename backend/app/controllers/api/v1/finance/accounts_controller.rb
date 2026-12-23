@@ -13,12 +13,12 @@ module Api
         end
 
         def create
-          render_account(current_user.accounts.create!(account_params), status: :created)
+          render_account(current_user.accounts.create!(create_params), status: :created)
         end
 
         def update
           account = find_account
-          account.update!(account_params)
+          account.update!(update_params)
 
           render_account(account)
         end
@@ -35,8 +35,13 @@ module Api
           current_user.accounts.kept.find(params[:id])
         end
 
-        def account_params
+        def create_params
           params.permit(:name, :kind, :currency, :opening_balance_minor)
+        end
+
+        # The currency and the opening balance are fixed when the account is created.
+        def update_params
+          params.permit(:name, :kind)
         end
 
         def render_account(account, status: :ok)
