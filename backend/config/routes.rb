@@ -10,6 +10,10 @@ Rails.application.routes.draw do
       resources :users, only: :create
       resource :session, only: %i[create destroy]
       resource :me, only: %i[show update], controller: "me"
+
+      namespace :finance do
+        resources :categories, only: :index
+      end
     end
   end
 
