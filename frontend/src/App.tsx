@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/RequireAuth'
+import { FinanceHome } from './pages/finance/FinanceHome'
 import { FinanceLayout } from './pages/finance/FinanceLayout'
 import { OverviewPage } from './pages/finance/OverviewPage'
 import { TransactionsPage } from './pages/finance/TransactionsPage'
@@ -27,6 +28,15 @@ function App() {
           />
           <Route
             path="/finance"
+            element={
+              <RequireAuth>
+                <FinanceHome />
+              </RequireAuth>
+            }
+          />
+          {/* Prototype of the whole module on in-memory data, kept while the real one grows. */}
+          <Route
+            path="/finance/beta"
             element={
               <RequireAuth>
                 <FinanceLayout />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { AppLayout } from '../../components/ui/AppLayout'
 import { FinanceContext, type FinanceContextValue } from '../../finance/context'
@@ -41,6 +41,12 @@ export function FinanceLayout() {
 
   return (
     <AppLayout>
+      <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/50 dark:text-amber-300">
+        Protótipo com dados fictícios, nada aqui é salvo.{' '}
+        <Link to="/finance" className="font-medium underline">
+          Voltar para Finanças
+        </Link>
+      </p>
       <FinanceHeader
         currencies={currencies}
         currency={currency}

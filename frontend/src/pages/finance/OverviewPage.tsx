@@ -26,7 +26,7 @@ export function OverviewPage() {
   function showOverdue() {
     const search = new URLSearchParams(sharedSearch)
     search.set('status', 'overdue')
-    navigate({ pathname: '/finance/transactions', search: search.toString() })
+    navigate({ pathname: 'transactions', search: search.toString() })
   }
 
   return (

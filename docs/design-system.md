@@ -8,7 +8,7 @@ Visual and interaction rules for everything in `frontend/`. Read this file befor
 - **Flat.** No shadows (`shadow-none`), no gradients, no glow. Hierarchy comes from borders, spacing and weight.
 - **Light and dark.** Both themes are first-class. Every color class has a `dark:` counterpart.
 - **Portuguese.** All user-facing text is in `pt-BR`. Code, comments and identifiers stay in English.
-- **Touch-friendly.** Every interactive element is at least 44px tall (`min-h-11`).
+- **Touch-friendly.** Every interactive element is at least 44px tall (`min-h-11`). Compact actions (card buttons, `IconButton`) may shrink to 36px from `sm:` up, where the pointer is a mouse.
 
 ## Foundations
 
@@ -66,8 +66,9 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 | `ToastContainer` | Fixed notifications at the top of the screen (`useToast()`) |
 | `FormField`   | Label, input and inline field errors                           |
 | `Alert`       | Global error banner (`role="alert"`)                           |
-| `Button`      | `primary` (orange) and `secondary` (bordered). `isLoading` disables it and shows a spinner. Full width by default; `fullWidth={false}` for inline actions |
-| `SelectField` | Label, native select and inline field errors, same look as `FormField` |
+| `Button`      | `primary` (orange) and `secondary` (bordered). `soft` is a light orange tint for a call to action that sits beside a solid one (a screen's only primary action stays `primary`). `isLoading` disables it and shows a spinner. Full width by default; `fullWidth={false}` for inline actions |
+| `IconButton`  | Square icon-only action (`size-11`, `sm:size-9`), `aria-label` and `title` required. Semantic variants, one per meaning: `adjust` (orange, `SlidersHorizontal`, adjust a pocket value), `edit` (sky, `Pencil`), `archive` (amber, `Archive`), `restore` (emerald, `ArchiveRestore`), `danger` (red, `Trash2`, delete). Reuse them on every list row (transactions, cards, recurrences, budgets, goals) |
+| `SelectField` | Label, styled dropdown (combobox button and listbox, keyboard and screen-reader friendly) and inline field errors, same look as `FormField`. Takes `<option>` children like a native select. Never use a native `<select>` in a dialog or form: its popup cannot follow the theme |
 | `AppLayout`   | Shell of logged-in screens: sticky top bar (brand, module navigation, e-mail, theme, logout), content up to `max-w-6xl`, and a bottom tab bar on phones |
 | `Modal`       | Dialog over a dimmed backdrop: bottom sheet on phones, centered card from `sm`. Closes with Escape, outside click or the close button. Mount it conditionally so its form starts fresh |
 | `SegmentedControl` | Short list of exclusive choices side by side (`Despesa` / `Receita`). Not a native input, so it uses `useZodForm`'s `setValue` |
@@ -131,6 +132,8 @@ Conventions introduced by the Finance module ([finance-spec](finance-spec.md), [
 - **Money** is formatted only through `formatMoney(minor, currency)` (`src/finance/money.ts`) and every amount carries `tabular-nums`. Text typed by the user goes through `parseAmount`.
 - **Dates** are shown as `dd/mm/yyyy` through `formatDate`, never through `Date` and a time zone. Month inputs use `type="month"`, which Firefox on desktop shows as a plain `YYYY-MM` text field.
 - **Period:** the stepper in the header moves one month (or the length of the range). `Lançamentos` also offers shortcuts (Este mês, Mês passado, Próximo mês, Este ano) and an open "De" / "Até" range.
+- **Real vs. beta:** `/finance` shows what already runs on the API (today, the accounts card). `/finance/beta` is the full prototype on in-memory data, marked with an amber banner, and goes away when the real screens cover it.
+- **Accounts:** each row has icon buttons to edit and archive. Editing changes only the name and the kind (the currency and the opening balance are fixed at creation and shown as text). Archiving asks for confirmation; an archived account, its transactions and its balance disappear from every screen and total.
 - **Dashboard blocks** (`Visão Geral`): status pills, five KPI cards (Saldo Atual, Saldo Projetado, Receitas, Despesas, Resultado), accounts and pockets, expenses by category (orange bars) and the last three months (paired green and red bars).
 - **Transaction rows:** icon tile, description, `category • account • date`, signed amount, and a status badge that is also the pay/unpay button. Tapping the left side opens the edit dialog, where deletion is confirmed in two steps. Canceled rows are dimmed and struck through.
 

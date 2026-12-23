@@ -2,8 +2,8 @@ import { ArrowLeftRight, LayoutDashboard } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 const TABS = [
-  { to: '/finance', label: 'Visão Geral', icon: LayoutDashboard, end: true },
-  { to: '/finance/transactions', label: 'Lançamentos', icon: ArrowLeftRight, end: false },
+  { to: '.', label: 'Visão Geral', icon: LayoutDashboard, end: true },
+  { to: 'transactions', label: 'Lançamentos', icon: ArrowLeftRight, end: false },
 ]
 
 // Sub-navigation of the module. `search` carries the period and currency to the other tab.

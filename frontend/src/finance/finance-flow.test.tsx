@@ -25,7 +25,7 @@ function renderAt(path: string) {
         <QueryClientProvider client={queryClient}>
           <MemoryRouter initialEntries={[path]}>
             <Routes>
-              <Route path="/finance" element={<FinanceLayout />}>
+              <Route path="/finance/beta" element={<FinanceLayout />}>
                 <Route index element={<OverviewPage />} />
                 <Route path="transactions" element={<TransactionsPage />} />
               </Route>
@@ -49,7 +49,7 @@ describe('finance overview', () => {
   })
 
   it('shows the indicators, accounts and categories of the selected currency', async () => {
-    renderAt('/finance')
+    renderAt('/finance/beta')
 
     const kpis = await screen.findByRole('region', { name: 'Indicadores' })
     expect(within(kpis).getByText('Saldo Atual')).toBeInTheDocument()
@@ -64,7 +64,7 @@ describe('finance overview', () => {
   })
 
   it('switches the whole module to another currency', async () => {
-    renderAt('/finance')
+    renderAt('/finance/beta')
     await screen.findByRole('region', { name: 'Indicadores' })
 
     await userEvent.click(screen.getByRole('button', { name: /USD/ }))
@@ -75,7 +75,7 @@ describe('finance overview', () => {
   })
 
   it('steps the competence month and keeps it in the URL-driven header', async () => {
-    renderAt('/finance?from=2026-12&to=2026-12')
+    renderAt('/finance/beta?from=2026-12&to=2026-12')
     expect(await screen.findByText('Dezembro de 2026')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }))
@@ -84,7 +84,7 @@ describe('finance overview', () => {
   })
 
   it('adjusts a pocket by recording the difference as a transaction', async () => {
-    renderAt('/finance')
+    renderAt('/finance/beta')
     await userEvent.click(
       await screen.findByRole('button', { name: 'Ajustar valor de Reserva de emergência' }),
     )
@@ -100,7 +100,7 @@ describe('finance overview', () => {
   })
 
   it('creates an account from the overview', async () => {
-    renderAt('/finance')
+    renderAt('/finance/beta')
     await userEvent.click(await screen.findByRole('button', { name: 'Nova Conta' }))
 
     const dialog = await screen.findByRole('dialog')
@@ -112,11 +112,12 @@ describe('finance overview', () => {
   })
 
   it('rejects a transfer between accounts with different currencies', async () => {
-    renderAt('/finance')
+    renderAt('/finance/beta')
     await userEvent.click(await screen.findByRole('button', { name: 'Transferir' }))
 
     const dialog = await screen.findByRole('dialog')
-    await userEvent.selectOptions(within(dialog).getByLabelText(/Conta de destino/), 'Wise (USD)')
+    await userEvent.click(within(dialog).getByLabelText(/Conta de destino/))
+    await userEvent.click(screen.getByRole('option', { name: 'Wise (USD)' }))
     await userEvent.type(within(dialog).getByLabelText(/Valor/), '10,00')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar Transferência' }))
 
@@ -124,7 +125,7 @@ describe('finance overview', () => {
   })
 
   it('closes a dialog with Escape', async () => {
-    renderAt('/finance')
+    renderAt('/finance/beta')
     await userEvent.click(await screen.findByRole('button', { name: 'Novo Lançamento' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
@@ -142,14 +143,14 @@ describe('finance transactions', () => {
   })
 
   it('lists the month with transactions and transfers of the selected currency', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
 
     expect(await screen.findByText('Conta de luz')).toBeInTheDocument()
     expect(screen.queryByText('Freelance')).not.toBeInTheDocument()
   })
 
   it('switches the period with a shortcut', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
     await screen.findByText('Conta de luz')
 
     await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
@@ -159,7 +160,7 @@ describe('finance transactions', () => {
   })
 
   it('filters by status and by type', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
     await screen.findByText('Conta de luz')
 
     await userEvent.selectOptions(screen.getByLabelText('Status'), 'paid')
@@ -171,7 +172,7 @@ describe('finance transactions', () => {
   })
 
   it('marks a pending transaction as paid and back', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
     await screen.findByText('Conta de luz')
 
     await userEvent.click(
@@ -184,7 +185,7 @@ describe('finance transactions', () => {
   })
 
   it('validates the transaction form inline before saving', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
     await userEvent.click(await screen.findByRole('button', { name: 'Novo Lançamento' }))
 
     const dialog = await screen.findByRole('dialog')
@@ -199,13 +200,14 @@ describe('finance transactions', () => {
   })
 
   it('creates a transaction and shows it in the list', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
     await userEvent.click(await screen.findByRole('button', { name: 'Novo Lançamento' }))
 
     const dialog = await screen.findByRole('dialog')
     await userEvent.type(within(dialog).getByLabelText('Descrição'), 'Padaria')
     await userEvent.type(within(dialog).getByLabelText(/Valor/), '12,50')
-    await userEvent.selectOptions(within(dialog).getByLabelText('Categoria'), 'Alimentação')
+    await userEvent.click(within(dialog).getByLabelText('Categoria'))
+    await userEvent.click(screen.getByRole('option', { name: 'Alimentação' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar Lançamento' }))
 
     expect(await screen.findByText('Padaria')).toBeInTheDocument()
@@ -213,7 +215,7 @@ describe('finance transactions', () => {
   })
 
   it('edits and deletes a transaction from its dialog', async () => {
-    renderAt('/finance/transactions')
+    renderAt('/finance/beta/transactions')
     await userEvent.click(await screen.findByRole('button', { name: 'Editar Conta de luz' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Editar Lançamento' })
