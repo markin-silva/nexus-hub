@@ -128,6 +128,7 @@ Missing:
 - [ ] Every controller inherits from `ApplicationController`. A public endpoint is an explicit exception with `skip_before_action :require_login` and a reason.
 - [ ] All data access goes through `current_user.<association>`, never `Model.find(params[:id])`.
 - [ ] Controllers other than authentication never touch `session`.
+- [ ] Filtering and sorting that grows beyond a single `where` (more than one criterion, or reused by another endpoint) lives in a query object in `app/queries/`, not in the controller. Simple one-criterion filters, like `categories?kind=`, may stay inline.
 - [ ] Every resource offers a JSON or CSV export (ADR-0007).
 
 **Errors and i18n**
