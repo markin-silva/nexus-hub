@@ -7,6 +7,10 @@ module Currency
 
   CODES = EXPONENTS.keys.freeze
 
+  # Largest amount, in minor units, the API accepts. It keeps every value below 2^53, so the
+  # JSON numbers the frontend reads stay exact.
+  MAX_MINOR = 10**15
+
   def self.supported?(code)
     EXPONENTS.key?(code)
   end

@@ -1,6 +1,7 @@
 class User < ApplicationRecord
   has_secure_password
 
+  has_many :accounts, dependent: :destroy
   has_many :categories, dependent: :destroy
 
   after_create { Category.create_defaults_for(self) }
