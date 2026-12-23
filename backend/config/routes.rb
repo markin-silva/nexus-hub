@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       resource :me, only: %i[show update], controller: "me"
 
       namespace :finance do
+        resources :accounts, only: %i[index show create update destroy]
         resources :categories, only: :index
       end
     end
