@@ -152,3 +152,7 @@ Missing:
 - [ ] Review the `/` cache header, CSP, `config.hosts`, the real client IP behind the proxy and `database.yml`.
 - [ ] Document the production variables, with `FORCE_SSL=true` on Render.
 - [ ] Confirm Postgres backup and retention on the chosen Render plan.
+
+## 5. Future improvements
+
+- **Docker build cache for gems.** In development, adding a gem rebuilds the backend image and `bundle install` reinstalls every gem, because the `COPY Gemfile Gemfile.lock` layer changes. Options: BuildKit cache mounts (`RUN --mount=type=cache,target=/usr/local/bundle bundle install`) in `backend/Dockerfile.dev`, or a named volume for the bundle path in `docker-compose.yml`. The production `Dockerfile` can use the same cache mount. *Closes with: pre-deploy, or earlier if the wait becomes annoying.*
