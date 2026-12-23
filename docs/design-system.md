@@ -86,6 +86,7 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 - Schemas live next to their feature (`src/auth/schemas.ts`). Do not call the API when the input is invalid.
 - Use the `useZodForm` hook (`src/forms/useZodForm.ts`) for every form. Do not wire validation by hand.
 - Server field errors (RFC 9457 `errors`) are mapped to the same inline slot.
+- **The submit button is disabled until every required field is filled** (not necessarily valid: format errors still appear inline, per the validation rule below). While the request is running it also shows `isLoading`. Forms written before this rule (auth, finance prototype) are updated as they are touched.
 - Auth card title describes the screen (`Acesse sua conta`, `Crie sua conta`), with a subtitle below it. The submit button names the action (`Entrar`, `Criar conta`).
 - Alternative action links (`Não tem uma conta? Cadastre-se`) are centered below the form.
 - Card header: solid orange tile (`bg-orange-600`, `dark:bg-orange-500`) with a `Hexagon` icon (`strokeWidth={2.25}`), then the uppercase brand name `NEXUS HUB` (`text-xs font-bold tracking-widest uppercase text-orange-600`), then the `<h1>`.
