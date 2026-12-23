@@ -3,6 +3,7 @@ en:
     messages:
       blank: "can't be blank"
       invalid: "is invalid"
+      confirmation: "doesn't match %{attribute}"
       too_short:
         one: "is too short (minimum is 1 character)"
         other: "is too short (minimum is %{count} characters)"
@@ -27,3 +28,6 @@ en:
     errors:
       messages:
         taken: "has already been taken"
+    attributes:
+      user:
+        password: "Password"
