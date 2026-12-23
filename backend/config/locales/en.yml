@@ -19,6 +19,9 @@ en:
     validation_failed:
       title: "Validation failed"
       detail: "Some fields are invalid."
+    invalid_parameter:
+      title: "Invalid parameter"
+      detail: "A parameter has an invalid value."
     not_found:
       title: "Not found"
       detail: "The requested resource was not found."
