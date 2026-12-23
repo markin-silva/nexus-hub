@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/RequireAuth'
+import { FinanceLayout } from './pages/finance/FinanceLayout'
+import { OverviewPage } from './pages/finance/OverviewPage'
+import { TransactionsPage } from './pages/finance/TransactionsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { SignupPage } from './pages/SignupPage'
@@ -22,6 +25,17 @@ function App() {
               </RequireAuth>
             }
           />
+          <Route
+            path="/finance"
+            element={
+              <RequireAuth>
+                <FinanceLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<OverviewPage />} />
+            <Route path="transactions" element={<TransactionsPage />} />
+          </Route>
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
