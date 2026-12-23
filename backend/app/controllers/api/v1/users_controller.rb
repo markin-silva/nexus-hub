@@ -7,7 +7,7 @@ module Api
         user = User.create!(user_params)
 
         login(user)
-        render json: { id: user.id, email: user.email }, status: :created
+        render json: UserBlueprint.render(user), status: :created
       end
 
       private

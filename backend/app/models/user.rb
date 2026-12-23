@@ -6,4 +6,6 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 8 }, allow_nil: true
+  # IANA identifier (ADR-0016). It decides what "today" is and where months start and end.
+  validates :time_zone, inclusion: { in: ->(_user) { TZInfo::Timezone.all_identifiers } }
 end

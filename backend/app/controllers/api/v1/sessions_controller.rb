@@ -11,7 +11,7 @@ module Api
 
         if user&.authenticate(params[:password])
           login(user)
-          render json: { id: user.id, email: user.email }, status: :created
+          render json: UserBlueprint.render(user), status: :created
         else
           render_problem(status: :unauthorized, code: "invalid_credentials")
         end

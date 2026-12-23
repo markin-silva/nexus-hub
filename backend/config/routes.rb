@@ -9,7 +9,7 @@ Rails.application.routes.draw do
 
       resources :users, only: :create
       resource :session, only: %i[create destroy]
-      resource :me, only: :show, controller: "me"
+      resource :me, only: %i[show update], controller: "me"
     end
   end
 
