@@ -66,7 +66,11 @@ All shared components live in `src/components/ui/`. Prefer them over ad hoc mark
 | `ToastContainer` | Fixed notifications at the top of the screen (`useToast()`) |
 | `FormField`   | Label, input and inline field errors                           |
 | `Alert`       | Global error banner (`role="alert"`)                           |
-| `Button`      | `primary` (orange) and `secondary` (bordered). `isLoading` disables it and shows a spinner |
+| `Button`      | `primary` (orange) and `secondary` (bordered). `isLoading` disables it and shows a spinner. Full width by default; `fullWidth={false}` for inline actions |
+| `SelectField` | Label, native select and inline field errors, same look as `FormField` |
+| `AppLayout`   | Shell of logged-in screens: sticky top bar (brand, module navigation, e-mail, theme, logout), content up to `max-w-6xl`, and a bottom tab bar on phones |
+| `Modal`       | Dialog over a dimmed backdrop: bottom sheet on phones, centered card from `sm`. Closes with Escape, outside click or the close button. Mount it conditionally so its form starts fresh |
+| `SegmentedControl` | Short list of exclusive choices side by side (`Despesa` / `Receita`). Not a native input, so it uses `useZodForm`'s `setValue` |
 | `ThemeToggle` | Light/dark switch                                              |
 
 ### Form field
@@ -116,6 +120,30 @@ dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300
 - Secondary: `border border-slate-200 bg-transparent hover:bg-slate-100`; dark: `border-slate-800 hover:bg-slate-900`.
 - `isLoading`: disabled, `aria-busy`, spinner `LoaderCircle` on the left, label unchanged.
 
+## Finance screens
+
+Conventions introduced by the Finance module ([finance-spec](finance-spec.md), [ADR-0016](adr/0016-finance-data-model-conventions.md)). The reference mockup is `docs/prototypes/nexus_hub_prot_tipo_m_dulo_de_finan_as_v1.html`.
+
+- **Structure:** module header (title, time zone chip, currency switch, competence stepper), then tabs (`Visão Geral`, `Lançamentos`), then the tab content. The period and currency live in the URL (`?from=2026-12&to=2026-12&currency=BRL`) and follow the user across tabs.
+- **One currency at a time.** Every figure on a screen is in the selected currency. Currencies are never added together (ADR-0016).
+- **Forms are modals** (`Modal`), opened from buttons in the tabs, not separate pages.
+- **Money** is formatted only through `formatMoney(minor, currency)` (`src/finance/money.ts`) and every amount carries `tabular-nums`. Text typed by the user goes through `parseAmount`.
+- **Dates** are shown as `dd/mm/yyyy` through `formatDate`, never through `Date` and a time zone. Month inputs use `type="month"`, which Firefox on desktop shows as a plain `YYYY-MM` text field.
+- **Period:** the stepper in the header moves one month (or the length of the range). `Lançamentos` also offers shortcuts (Este mês, Mês passado, Próximo mês, Este ano) and an open "De" / "Até" range.
+- **Dashboard blocks** (`Visão Geral`): status pills, five KPI cards (Saldo Atual, Saldo Projetado, Receitas, Despesas, Resultado), accounts and pockets, expenses by category (orange bars) and the last three months (paired green and red bars).
+- **Transaction rows:** icon tile, description, `category • account • date`, signed amount, and a status badge that is also the pay/unpay button. Tapping the left side opens the edit dialog, where deletion is confirmed in two steps. Canceled rows are dimmed and struck through.
+
+### Semantic colors
+
+Besides `slate`, `orange` and `red`, finance data uses two more roles. Use them only for these meanings, never for decoration:
+
+| Role | Color | Used for |
+| --- | --- | --- |
+| Positive | `emerald` | Income amounts, paid status, result above zero, bars of income |
+| Warning | `amber` | Pending status and the pending counter |
+| Danger | `red` | Overdue status, expenses in totals, negative result, bars of expense |
+| Accent | `orange` | Actions, active tab, pockets, progress bars |
+
 ## Error handling in UI
 
 The API returns RFC 9457 problem details ([ADR-0015](adr/0015-api-error-contract.md)). Field errors (`errors`) render under their input; everything else renders in the global banner. Fallback message for unexpected failures: "Algo deu errado. Tente novamente."
@@ -123,7 +151,7 @@ The API returns RFC 9457 problem details ([ADR-0015](adr/0015-api-error-contract
 ## Do not
 
 - Add `shadow-*` classes other than `shadow-none`.
-- Use colors outside `slate`, `orange` and `red`.
+- Use colors outside `slate`, `orange` and `red`, except the semantic `emerald` and `amber` described in Finance screens.
 - Use a size under `min-h-11` for anything clickable.
 - Write user-facing text in English.
 - Add custom fonts, images or any third-party asset.
