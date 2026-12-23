@@ -1,8 +1,6 @@
 class Category < ApplicationRecord
   include Discardable
 
-  KINDS = %w[income expense].freeze
-
   # The list every user starts with, copied per user at signup so that renaming or adding
   # categories later needs no data migration (ADR-0016). `key` is stable; `name` is data.
   DEFAULTS = [
@@ -27,13 +25,14 @@ class Category < ApplicationRecord
 
   belongs_to :user
 
+  enum :kind, { income: "income", expense: "expense" }, validate: true
+
   scope :ordered, -> { order(:position, :id) }
 
   normalizes :name, with: ->(name) { name.strip }
 
   validates :name, presence: true, length: { maximum: 60 },
                    uniqueness: { scope: %i[user_id kind], case_sensitive: false, conditions: -> { kept } }
-  validates :kind, inclusion: { in: KINDS }
 
   def self.create_defaults_for(user)
     insert_all(
