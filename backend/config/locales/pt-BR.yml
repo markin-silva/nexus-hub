@@ -19,6 +19,9 @@ pt-BR:
     validation_failed:
       title: "Validação falhou"
       detail: "Alguns campos são inválidos."
+    not_found:
+      title: "Não encontrado"
+      detail: "O recurso solicitado não foi encontrado."
     bad_request:
       title: "Requisição inválida"
   activerecord:

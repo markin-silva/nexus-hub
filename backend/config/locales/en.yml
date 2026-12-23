@@ -18,6 +18,9 @@ en:
     validation_failed:
       title: "Validation failed"
       detail: "Some fields are invalid."
+    not_found:
+      title: "Not found"
+      detail: "The requested resource was not found."
     bad_request:
       title: "Bad request"
   activerecord:
